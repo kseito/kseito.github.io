@@ -36,9 +36,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      - run: npm ci
+      # package-lock.json is intentionally not tracked in this repository.
+      - run: npm install --package-lock=false
       # Existing posts have known lint findings; keep the result visible while
       # avoiding a repository-wide baseline cleanup in this CI introduction.
       - name: Run textlint
