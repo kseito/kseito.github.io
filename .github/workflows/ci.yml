@@ -32,18 +32,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      # package-lock.json is intentionally not tracked in this repository.
-      - run: npm install --package-lock=false
-      # Existing posts have known lint findings; keep the result visible while
-      # avoiding a repository-wide baseline cleanup in this CI introduction.
-      - name: Run textlint
-        run: npm run lint
-        continue-on-error: true
+      - run: npm ci
+
+      # Existing posts have known lint findings, so only posts added or
+      # modified in this pull request are checked (and block the merge).
+      - name: Lint changed posts
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          mapfile -t files < <(git diff --name-only --diff-filter=AM "origin/${BASE_REF}...HEAD" -- '_posts/*.md')
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No changed posts"
+            exit 0
+          fi
+          npx textlint "${files[@]}"
 
   dependency-review:
     name: Dependency review
